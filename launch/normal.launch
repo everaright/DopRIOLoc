@@ -1,0 +1,46 @@
+<launch>
+  <!--
+    DopRIO 普通模式 (SLAM): radar-inertial odometry only.
+    No prior map, no localization backend. RViz shows odometry + live radar.
+  -->
+  <arg name="use_sim_time" default="true" />
+  <arg name="dataset" default="ntu" />
+  <arg name="config_path" default="$(find doprio)/config/radar_livox_profile.yaml" />
+  <arg name="radar_topic" default="/radar_enhanced_pcl" />
+  <arg name="imu_topic" default="/livox/imu" />
+
+  <!-- Frontend output and coordinate frames -->
+  <arg name="output_path" default="$(env HOME)/.ros/doprio" />
+  <arg name="enable_visualization" default="false" />
+  <arg name="odom_topic" default="/doprio/odometry" />
+  <arg name="cloud_topic" default="/doprio/points" />
+  <arg name="path_topic" default="/doprio/path" />
+  <arg name="world_frame" default="camera_init" />
+  <arg name="radar_frame" default="radar" />
+
+  <!-- RViz (normal: no prior map display) -->
+  <arg name="rviz" default="true" />
+  <arg name="rviz_config" default="$(find doprio)/rviz/doprio_normal.rviz" />
+
+  <param name="/use_sim_time" value="$(arg use_sim_time)" />
+
+  <!-- DopRIO radar-inertial odometry frontend -->
+  <node pkg="doprio" type="rise_online" name="doprio_frontend"
+        output="screen" required="true">
+    <param name="dataset" value="$(arg dataset)" />
+    <param name="config_path" value="$(arg config_path)" />
+    <param name="output_path" value="$(arg output_path)" />
+    <param name="radar_topic" value="$(arg radar_topic)" />
+    <param name="imu_topic" value="$(arg imu_topic)" />
+    <param name="odom_output_topic" value="$(arg odom_topic)" />
+    <param name="cloud_output_topic" value="$(arg cloud_topic)" />
+    <param name="path_output_topic" value="$(arg path_topic)" />
+    <param name="world_frame" value="$(arg world_frame)" />
+    <param name="radar_frame" value="$(arg radar_frame)" />
+    <param name="enable_visualization" value="$(arg enable_visualization)" />
+  </node>
+
+  <!-- RViz (odometry + live radar, no prior map) -->
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz_doprio"
+        args="-d $(arg rviz_config)" output="screen" />
+</launch>

@@ -1,0 +1,80 @@
+<launch>
+  <!--
+    DopRIO 重定位模式 (reloc): prior-map localization.
+    - Runs the DopRIO frontend for radar-inertial odometry.
+    - Reads the prior map path and initial world->map transform from
+      config/reloc.yaml (loaded into the /reloc namespace).
+    - Publishes the full prior map on /Laser_map.
+    - Does NOT start the RaLiLoc2 backend. Run `roslaunch raliloc2 outdoor.launch`
+      (or indoor.launch) in a separate terminal so both launches coexist without
+      a node-name conflict.
+    - RViz additionally shows the full prior map.
+  -->
+  <arg name="use_sim_time" default="true" />
+  <arg name="dataset" default="ntu" />
+  <arg name="config_path" default="$(find doprio)/config/radar_livox_profile.yaml" />
+  <arg name="radar_topic" default="/radar_enhanced_pcl" />
+  <arg name="imu_topic" default="/livox/imu" />
+
+  <!-- Frontend output and coordinate frames -->
+  <arg name="output_path" default="$(env HOME)/.ros/doprio" />
+  <arg name="enable_visualization" default="false" />
+  <arg name="odom_topic" default="/doprio/odometry" />
+  <arg name="cloud_topic" default="/doprio/points" />
+  <arg name="path_topic" default="/doprio/path" />
+  <arg name="world_frame" default="camera_init" />
+  <arg name="radar_frame" default="radar" />
+
+  <!-- Relocalization: map + initial pose come from this YAML config. -->
+  <arg name="reloc_config" default="$(find doprio)/config/reloc.yaml" />
+  <arg name="map_topic" default="/Laser_map" />
+  <!-- The full map stays on map_topic for the RaLiLoc2 backend. RViz renders the
+       map as map_chunk_count balanced spatial chunks (each small enough for RViz). -->
+  <arg name="map_chunk_topic_prefix" default="/prior_map/chunk" />
+  <arg name="map_chunk_count" default="16" />
+
+  <!-- RViz (reloc: shows the full prior map) -->
+  <arg name="rviz" default="true" />
+  <arg name="rviz_config" default="$(find doprio)/rviz/doprio.rviz" />
+
+  <param name="/use_sim_time" value="$(arg use_sim_time)" />
+
+  <!-- Load map_path and world_to_map_matrix into /reloc/*. The map publisher
+       and the RaLiLoc2 backend read these at startup. -->
+  <rosparam file="$(arg reloc_config)" command="load" ns="reloc" />
+
+  <!-- DopRIO radar-inertial odometry frontend -->
+  <node pkg="doprio" type="rise_online" name="doprio_frontend"
+        output="screen" required="true">
+    <param name="dataset" value="$(arg dataset)" />
+    <param name="config_path" value="$(arg config_path)" />
+    <param name="output_path" value="$(arg output_path)" />
+    <param name="radar_topic" value="$(arg radar_topic)" />
+    <param name="imu_topic" value="$(arg imu_topic)" />
+    <param name="odom_output_topic" value="$(arg odom_topic)" />
+    <param name="cloud_output_topic" value="$(arg cloud_topic)" />
+    <param name="path_output_topic" value="$(arg path_topic)" />
+    <param name="world_frame" value="$(arg world_frame)" />
+    <param name="radar_frame" value="$(arg radar_frame)" />
+    <param name="enable_visualization" value="$(arg enable_visualization)" />
+  </node>
+
+  <!-- Publish the full prior map (reads /reloc/map_path from reloc.yaml) plus
+       balanced RViz chunks. -->
+  <node pkg="doprio" type="prior_map_publisher.py" name="prior_lidar_map"
+        output="screen">
+    <param name="map_topic" value="$(arg map_topic)" />
+    <param name="frame_id" value="$(arg world_frame)" />
+    <param name="chunk_topic_prefix" value="$(arg map_chunk_topic_prefix)" />
+    <param name="map_chunk_count" value="$(arg map_chunk_count)" />
+  </node>
+
+  <!-- RaLiLoc2 backend is intentionally NOT launched here. Start it separately:
+         roslaunch raliloc2 outdoor.launch   (or indoor.launch)
+       It subscribes to /doprio/odometry, /doprio/points and /Laser_map, which
+       this launch (and the map publisher above) provide. -->
+
+  <!-- RViz (odometry + live radar + full prior map) -->
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz_doprio"
+        args="-d $(arg rviz_config)" output="screen" />
+</launch>

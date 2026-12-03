@@ -1,0 +1,10 @@
+# Relocalization configuration, loaded by reloc.launch into the /reloc namespace.
+
+# Path to the prior LiDAR map (.pcd). The map publisher reads this and
+# publishes the full map on /Laser_map for the RaLiLoc2 backend and RViz.
+map_path: "/home/sunhang/data/garden_map_full.pcd"
+
+# Initial world->map alignment transform, 16 row-major numbers (4x4 matrix),
+# identity by default. Set this when the frontend world frame (camera_init) is
+# not aligned with the prior-map frame at startup.
+world_to_map_matrix: "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"

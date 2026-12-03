@@ -1,0 +1,73 @@
+%YAML:1.0
+# Sensor profile: enhanced 4D radar + Livox IMU.
+# This is a provisional, installation-specific DopRIO adaptation, not a universal calibration.
+# Verify the radar/IMU extrinsic and noise values before reusing it on another sensor rig.
+# Radar ROS PointCloud channels are Doppler,Range,Power,Alpha,Beta in that order.
+# The radar points are interpreted in the radar frame using T_Radar_to_Imu below.
+radar_topic: "/radar_enhanced_pcl"
+imu_topic: "/livox/imu"
+
+# DopRIO initialization covariance defaults inherited from its NTU example.
+Pos: 0.0
+Vel: 1.0e-05
+RollPitch: 1.0e-06
+Yaw: 1.0e-06
+BiasGyr: 1.0e-08
+BiasAcc: 1.0e-08
+RotExt: 1.0e-10
+PosExt: 1.0e-10
+
+# Initial provisional noise choices based on the corresponding mapping configuration.
+# Both frameworks parameterize IMU process noise differently; tune experimentally.
+imuAccNoise: 0.1
+imuGyrNoise: 0.05
+imuAccBias: 0.001
+imuGyrBias: 0.0001
+imuGravity: 9.81
+# DopRIO needs stationary radar+IMU readings for its original initialization.
+# The recording begins moving at ~0.5m/s; this is NOT a solution to moving initialization.
+imuInitVel: 0.05
+# The recording starts moving (~0.5m/s); do not wait for static radar frames.
+# Experimental initialization (tilt from mean IMU accel, radar Doppler
+# velocity, unknown IMU biases). NOT a calibrated/accurate global pose.
+movingInit: 1
+movingInitMinImuSamples: 200
+
+# Provisional DopRIO radar uncertainty; verify it for each sensor installation.
+rangeCov: 0.10
+azimuthCov: 0.25
+elevationCov: 0.5
+dopplerCov: 0.5
+PointUpdateTh: 1.0
+
+# Enhanced radar has ~4k points/frame. Preserve the Doppler measurements
+# for velocity estimation instead of the one-sided 0.1m/s NTU cutoff.
+minRange: 1.0
+maxRange: 120.0
+maxDoppler: 100.0
+minIntensity: 0.05
+NeighborRange: -1.0
+NeighborNum: 2
+NeighborStd: 0.75
+
+# First-pass compute budget and loose registration gates, not tuned accuracy.
+max_iteration: 6
+voxel_size: 1.5
+eps: 0.0001
+res_outlier_th: 15.0
+dop_outlier_th: 1.0
+capacity: 100000
+kf_distance: 0.5
+kf_angle_deg: 5
+kf_frame: 10
+
+# T_imu_radar from the corresponding mapping.extrinsics entry.
+# NOT the VectorNav extrinsic from DopRIO's NTU example.
+T_Radar_to_Imu: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: d
+   data: [0.999928203590015, 0.00871589120808953, -0.00839663916945459, 0.1864833920623,
+          -0.00835592916262778, 0.999089398795111, 0.0418719547254224, 0.0260543336539,
+           0.00875287369352932, -0.0417976106721027, 0.999088556720780, 0.1069021672771,
+           0.0, 0.0, 0.0, 1.0]
