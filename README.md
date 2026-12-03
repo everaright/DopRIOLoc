@@ -81,74 +81,23 @@ git clone https://github.com/your-username/DopRIOLoc.git DopRIOLoc
 git clone https://github.com/everaright/RaLiLoc2.git RaLiLoc2
 ```
 
-### 4. Check the workspace directory structure
-
-After cloning, the directory structure should look like this:
-
-```text
-~/RELOC/
-└── src/
-    ├── DopRIOLoc/
-    │   ├── package.xml
-    │   ├── CMakeLists.txt
-    │   ├── config/
-    │   ├── launch/
-    │   └── ...
-    └── RaLiLoc2/
-        ├── package.xml
-        ├── CMakeLists.txt
-        └── ...
-```
-
-The exact internal directories may differ between repository versions. The important requirement is that both ROS packages are located under `~/RELOC/src/`.
-
-You can check the downloaded directories with:
-
-```bash
-ls ~/RELOC/src
-```
-
-### 5. Return to the workspace root and compile
+### 4. Return to the workspace root and compile
 
 **Run `catkin_make` from `~/RELOC`, not from `~/RELOC/src`.**
 
 ```bash
 cd ~/RELOC
-
-source /opt/ros/noetic/setup.bash
 catkin_make
 ```
 
-### 6. Source the workspace
+### 5. Source the workspace
 
 After the compilation succeeds, run:
 
 ```bash
-source ~/RELOC/devel/setup.bash
+source devel/setup.bash
 ```
 
-To avoid sourcing the workspace manually every time you open a terminal, you can add the following lines to `~/.bashrc`:
-
-```bash
-source /opt/ros/noetic/setup.bash
-source ~/RELOC/devel/setup.bash
-```
-
-Then reload the shell configuration:
-
-```bash
-source ~/.bashrc
-```
-
-> If either repository uses Git submodules, initialize them in that repository before compiling:
->
-> ```bash
-> cd ~/RELOC/src/DopRIOLoc
-> git submodule update --init --recursive
->
-> cd ~/RELOC/src/RaLiLoc2
-> git submodule update --init --recursive
-> ```
 
 ---
 
@@ -164,15 +113,7 @@ Pure odometry, no prior map, no backend:
 roslaunch doprio normal.launch
 ```
 
-Overrides for a different rig:
 
-```bash
-roslaunch doprio normal.launch \
-  dataset:=ntu \
-  config_path:=$(rospack find doprio)/config/radar_livox_profile.yaml \
-  radar_topic:=/radar_enhanced_pcl \
-  imu_topic:=/livox/imu
-```
 
 ### 2. Relocalization frontend
 
@@ -181,23 +122,20 @@ Run the frontend + prior-map publisher + RViz (the backend is started separately
 **Terminal 1 — DopRIOLoc frontend:**
 
 ```bash
-source /opt/ros/noetic/setup.bash
-source ~/RELOC/devel/setup.bash
 roslaunch doprio reloc.launch
 ```
 
 **Terminal 2 — RaLiLoc2 backend:**
 
 ```bash
-source /opt/ros/noetic/setup.bash
-source ~/RELOC/devel/setup.bash
+source devel/setup.bash
 roslaunch raliloc2 outdoor.launch
 ```
 
-For an indoor prior map, use:
+For an outdoor prior map, use:
 
 ```bash
-roslaunch raliloc2 indoor.launch
+roslaunch raliloc2 outdoor.launch
 ```
 
 Finally, play your bag in another terminal after sourcing the ROS and workspace environments:
