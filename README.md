@@ -47,8 +47,8 @@ sudo apt install \
 
 ```bash
 cd <your_catkin_ws>
-source /opt/ros/noetic/setup.bash
-catkin_make --pkg doprio      # or: catkin build
+source devel/setup.bash
+catkin_make       # or: catkin build
 source devel/setup.bash
 ```
 
@@ -64,15 +64,6 @@ Pure odometry, no prior map, no backend:
 roslaunch doprio normal.launch
 ```
 
-Overrides for a different rig:
-
-```bash
-roslaunch doprio normal.launch \
-  dataset:=ntu \
-  config_path:=$(rospack find doprio)/config/radar_livox_profile.yaml \
-  radar_topic:=/radar_enhanced_pcl \
-  imu_topic:=/livox/imu
-```
 
 ### 2. Relocalization frontend
 
